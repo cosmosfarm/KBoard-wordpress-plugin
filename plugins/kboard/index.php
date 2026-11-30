@@ -1502,7 +1502,7 @@ function kboard_scripts(){
 	wp_register_script('kboard-builtin-pg', KBOARD_URL_PATH . '/template/js/pg.js', array(), KBOARD_VERSION, true);
 	
 	// 우편번호 주소 검색
-	wp_enqueue_script('daum-postcode', '//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js', array(), NULL, true);
+	wp_enqueue_script('daum-postcode', '//t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js', array(), NULL, true);
 	
 	// 필드 관련 스크립트 등록
 	wp_register_script('kboard-field-date', KBOARD_URL_PATH . '/template/js/field-date.js', array('jquery'), KBOARD_VERSION, true);
