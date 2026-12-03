@@ -88,6 +88,7 @@ class KBContentMedia {
 	 * @return boolean
 	 */
 	public function isMediaInContext($media_uid){
+		global $wpdb;
 		$this->sanitizeContext();
 		
 		if(!$this->board_id || !$this->media_group){
@@ -99,17 +100,19 @@ class KBContentMedia {
 			return false;
 		}
 		
-		$expected_path = wp_normalize_path("/kboard_attached/{$this->board_id}/");
-		$file_path = isset($row->file_path) ? wp_normalize_path(stripslashes($row->file_path)) : '';
-		if(strpos($file_path, $expected_path) === false){
-			return false;
+		if(isset($row->content_uid)){
+			if(!$this->content_uid || intval($row->content_uid) !== $this->content_uid || !empty($row->comment_uid)){
+				return false;
+			}
+			// 파일을 삭제하면 모든 연결이 지워지므로 다른 글이나 댓글과 공유한 파일은 보호한다.
+			$other_links = $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM `{$wpdb->prefix}kboard_meida_relationships` WHERE media_uid=%d AND (content_uid<>%d OR comment_uid<>0)", $media_uid, $this->content_uid));
+			return $other_links !== null && intval($other_links) === 0;
 		}
-		
-		if($this->content_uid && intval($row->content_uid) === $this->content_uid){
-			return true;
-		}
-		
-		return $row->media_group === $this->media_group;
+
+		// 작성 중인 미디어는 아직 게시글 연결이 없어 업로드 폴더와 그룹으로 확인한다.
+		$expected_path = "/kboard_attached/{$this->board_id}/";
+		$file_path = wp_normalize_path(stripslashes($row->file_path));
+		return $row->media_group === $this->media_group && strpos($file_path, $expected_path) !== false;
 	}
 	
 	/**

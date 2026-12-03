@@ -312,31 +312,46 @@ function kboard_use_altcha(){
  */
 function kboard_resize($image_src, $width, $height){
 	$upload_dir = wp_upload_dir();
-	$basedir = str_replace(ABSPATH, '', $upload_dir['basedir']);
-	$dirname = dirname($image_src);
-	$dirname = explode("/{$basedir}", $dirname);
-	$resize_dir = end($dirname);
-	
-	$basename = basename($image_src);
-	$fileinfo = pathinfo($basename);
-	$resize_name = basename($image_src, '.'.$fileinfo['extension']) . "-{$width}x{$height}.{$fileinfo['extension']}";
-	
-	$new_image = $upload_dir['basedir'] . "{$resize_dir}/{$resize_name}";
-	$new_image_src = $upload_dir['baseurl'] . "{$resize_dir}/{$resize_name}";
-	
-	if(file_exists($new_image)){
-		return $new_image_src;
-	}
-	
-	$image_editor = wp_get_image_editor($upload_dir['basedir'] . "{$resize_dir}/{$basename}");
-	if(!is_wp_error($image_editor)){
-		$image_editor->resize($width, $height, true);
-		$image_editor->save($new_image);
-		return $new_image_src;
+	$uploads = trailingslashit(wp_normalize_path($upload_dir['basedir']));
+	$upload_url = trailingslashit($upload_dir['baseurl']);
+	$site_base = trailingslashit(site_url());
+	$relative = wp_normalize_path($image_src);
+	if(strpos($image_src, $upload_url) === 0){
+		$relative = substr($image_src, strlen($upload_url));
+		$source = $uploads . $relative;
 	}
 	else{
-		return site_url($image_src);
+		if(strpos($image_src, $site_base) === 0){
+			$relative = substr($image_src, strlen($site_base));
+		}
+		$relative = ltrim($relative, '/');
+		$source = trailingslashit(wp_normalize_path(ABSPATH)) . $relative;
+		if(!is_file($source) && is_file($uploads . $relative)){
+			$source = $uploads . $relative;
+		}
 	}
+	$original_url = strpos($source, $uploads) === 0 ? $upload_url . substr($source, strlen($uploads)) : site_url($relative);
+	$extension = pathinfo($source, PATHINFO_EXTENSION);
+	if(!$extension || in_array('..', explode('/', $relative), true) || !is_file($source)){
+		return $original_url;
+	}
+
+	$resize_name = basename($source, '.'.$extension) . '-' . intval($width) . 'x' . intval($height) . '.' . $extension;
+	$new_image = dirname($source) . '/' . $resize_name;
+	$new_image_src = trailingslashit(dirname($original_url)) . $resize_name;
+	
+	if(file_exists($new_image)){
+		return is_file($new_image) ? $new_image_src : $original_url;
+	}
+	
+	$image_editor = wp_get_image_editor($source);
+	if(!is_wp_error($image_editor) && !is_wp_error($image_editor->resize($width, $height, true))){
+		$saved = $image_editor->save($new_image);
+		if(!is_wp_error($saved)){
+			return trailingslashit(dirname($original_url)) . $saved['file'];
+		}
+	}
+	return $original_url;
 }
 
 /**
@@ -344,22 +359,21 @@ function kboard_resize($image_src, $width, $height){
  * @param string $image_src
  */
 function kbaord_delete_resize($image_src){
-	if(file_exists($image_src)){
-		$size = getimagesize($image_src);
-		if($size){
-			$fileinfo = pathinfo($image_src);
-			$original_name = basename($image_src, '.'.$fileinfo['extension']).'-';
-			$dir = dirname($image_src);
-			if($dh = @opendir($dir)){
-				while(($file = readdir($dh)) !== false){
-					if($file == "." || $file == "..") continue;
-					if(strpos($file, $original_name) !== false){
-						@unlink($dir . '/' . $file);
-					}
-				}
+	$extension = pathinfo($image_src, PATHINFO_EXTENSION);
+	if($extension === '' || !is_file($image_src) || !getimagesize($image_src)){
+		return;
+	}
+
+	$stem = basename($image_src, '.'.$extension);
+	$pattern = '/\A'.preg_quote($stem, '/').'-[0-9]+[xX][0-9]+\.'.preg_quote($extension, '/').'\z/';
+	$dir = dirname($image_src);
+	if($dh = @opendir($dir)){
+		while(($file = readdir($dh)) !== false){
+			if(preg_match($pattern, $file)){
+				@unlink($dir . '/' . $file);
 			}
-			closedir($dh);
 		}
+		closedir($dh);
 	}
 }
 

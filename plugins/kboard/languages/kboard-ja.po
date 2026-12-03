@@ -1278,6 +1278,10 @@ msgstr ""
 msgid "Attachments"
 msgstr "添付ファイル"
 
+#: pages/kboard_backup.php:48
+msgid "이전 게시판에서 가져온 첨부파일과 이미지가 별도 폴더에 있다면, 해당 폴더도 백업하고 새 사이트의 같은 상대 경로에 복원해 주세요."
+msgstr "移行元の掲示板の添付ファイルや画像を別のフォルダーに保存している場合は、そのフォルダーもバックアップし、新しいサイトの同じ相対パスに復元してください。"
+
 #: pages/kboard_backup.php:47
 msgid ""
 "<code>/wp-content/uploads/kboard_attached</code> 이 경로의 모든 파일을 FTP를 "

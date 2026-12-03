@@ -45,6 +45,7 @@
 				<th scope="row"><label for=""><?php echo __('Attachments', 'kboard')?></label></th>
 				<td>
 					<p class="description"><?php echo __('<code>/wp-content/uploads/kboard_attached</code> 이 경로의 모든 파일을 FTP를 사용해서 다운로드받아 옮겨주세요.', 'kboard')?></p>
+					<p class="description"><?php echo esc_html__('이전 게시판에서 가져온 첨부파일과 이미지가 별도 폴더에 있다면, 해당 폴더도 백업하고 새 사이트의 같은 상대 경로에 복원해 주세요.', 'kboard')?></p>
 				</td>
 			</tr>
 		</tbody>
