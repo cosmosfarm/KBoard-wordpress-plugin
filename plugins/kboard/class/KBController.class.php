@@ -477,12 +477,10 @@ class KBController {
 		$upload_dir = wp_upload_dir();
 		$basedir = explode('wp-content', $upload_dir['basedir']);
 		$path = untrailingslashit($basedir[0]);
-		$attachment_root = realpath($upload_dir['basedir'] . '/kboard_attached');
 		$file_info->full_path = $file_info->file_path ? realpath($path . str_replace('/', $ds, $file_info->file_path)) : false;
-		$attachment_root = $attachment_root ? trailingslashit(wp_normalize_path($attachment_root)) : '';
 		$file_info->full_path = $file_info->full_path ? wp_normalize_path($file_info->full_path) : '';
 		
-		if(!$file_info->file_path || !$attachment_root || !$file_info->full_path || strpos($file_info->full_path, $attachment_root) !== 0 || !is_file($file_info->full_path)){
+		if(!$file_info->file_path || !$file_info->full_path || !is_file($file_info->full_path)){
 			echo '<script>alert("'.__('File does not exist.', 'kboard').'");</script>';
 			echo '<script>window.location.href="' . wp_get_referer() . '";</script>';
 			exit;
