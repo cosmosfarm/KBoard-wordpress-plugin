@@ -320,9 +320,7 @@ class KBController {
 		$board = $content->getBoard();
 		
 		if(!isset($_GET['kboard-file-delete-nonce']) || !wp_verify_nonce($_GET['kboard-file-delete-nonce'], 'kboard-file-delete')){
-			if(!wp_get_referer()){
-				wp_die(__('This page is restricted from external access.', 'kboard'));
-			}
+			wp_die(__('You do not have permission.', 'kboard'));
 		}
 		
 		if(!$content->uid || !$file){
