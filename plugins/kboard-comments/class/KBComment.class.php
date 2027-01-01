@@ -125,9 +125,27 @@ class KBComment {
 	
 	/** 댓글 작업 전에 원문 열람 권한을 확인한다. */
 	public function canReadDocument(){
+		global $wpdb;
 		if(!$this->uid || !$this->content_uid) return false;
+
+		// 댓글 권한 확인 시 만료된 공지는 메모리에서만 해제해 원글의 수정일을 보존한다.
+		$full = has_filter('kboard_content_value') || has_filter('all');
+		$fields = $full ? '*' : 'uid, board_id, parent_uid, member_uid, secret, status, notice, notice_expired_date, password';
+		$row = $wpdb->get_row($wpdb->prepare("SELECT {$fields} FROM `{$wpdb->prefix}kboard_board_content` WHERE uid=%d LIMIT 1", $this->content_uid));
+		if(!$row) return false;
+		if($row->notice && $row->notice_expired_date){
+			$expires = preg_replace('/[^0-9]/', '', $row->notice_expired_date);
+			if($expires && date('YmdHis', current_time('timestamp')) > $expires) $row->notice = $row->notice_expired_date = '';
+		}
+
 		$document = new KBContent();
-		$document->initWithUID($this->content_uid);
+		if($full){
+			$document->initWithRow($row);
+		}
+		else{
+			$document->row = $row;
+			$document->board_id = intval($row->board_id);
+		}
 		if(!$document->uid) return false;
 		if(method_exists($document, 'isDirectReader')) return $document->isDirectReader();
 		return !$document->isTrash() && ($document->status != 'pending_approval' || $document->isEditor()) && ($document->isReader() || $document->isConfirm());
