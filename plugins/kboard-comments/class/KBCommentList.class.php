@@ -132,7 +132,7 @@ class KBCommentList {
 			$keyword = esc_sql($keyword);
 			if($search){
 				// 사용자 정의 컬럼은 허용하되 단일 식별자만 사용한다.
-				if(!is_string($search) || !preg_match('/^[a-zA-Z0-9_]+$/D', $search) || strtolower($search) === 'password'){
+				if(!is_string($search) || !preg_match('/^[a-zA-Z0-9_-]+$/D', $search) || strtolower($search) === 'password'){
 					$search = 'content';
 				}
 				$where[] = "(`{$search}` LIKE '%{$keyword}%')";
