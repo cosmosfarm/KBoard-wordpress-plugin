@@ -63,7 +63,9 @@ class KBContentOption {
 			
 			$key = sanitize_key($key);
 			$this->row[$key] = $value;
-			$value = esc_sql($value);
+			if(!is_array($value)){
+				$value = esc_sql($value);
+			}
 			
 			if($value != ''){
 				$count = 0;
@@ -80,7 +82,8 @@ class KBContentOption {
 							$option = serialize($option);
 						}
 						
-						$wpdb->query("INSERT INTO `{$wpdb->prefix}kboard_board_option` (`content_uid`, `option_key`, `option_value`) VALUES ('$this->content_uid', '$key', '$option')");
+						// 중첩 배열의 키와 문자열 길이를 보존하도록 직렬화한 뒤 바인딩한다.
+						$wpdb->query($wpdb->prepare("INSERT INTO `{$wpdb->prefix}kboard_board_option` (`content_uid`, `option_key`, `option_value`) VALUES (%d, %s, %s)", $this->content_uid, $key, (string)$option));
 					}
 				}
 				else{
