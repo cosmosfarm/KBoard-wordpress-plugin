@@ -243,20 +243,18 @@ class KBOrderSales {
 			else if(is_array($condition)){
 				$condition_values = array();
 				if(isset($condition['value']) && is_array($condition['value'])){
-					$condition_value = array();
 					foreach($condition['value'] as $value){
 						$condition_values[] = sanitize_text_field($value);
 					}
 					if(!$condition_values){
 						$condition_values[] = '';
 					}
-					
-					$condition_value = "'".implode("','", array_map('esc_sql', $condition_values))."'";
+					$condition_value = $condition_values[0];
 				}
 				else{
-					$condition_value = isset($condition['value']) ? esc_sql(sanitize_text_field($condition['value'])) : '';
+					$condition_value = isset($condition['value']) ? sanitize_text_field($condition['value']) : '';
 					if(isset($condition['value'])){
-						$condition_values[] = sanitize_text_field($condition['value']);
+						$condition_values[] = $condition_value;
 					}
 				}
 				
@@ -264,7 +262,7 @@ class KBOrderSales {
 				$condition_compare = isset($condition['compare']) ? esc_sql($condition['compare']) : '';
 				$condition_wildcard= isset($condition['wildcard']) ? esc_sql($condition['wildcard']) : '';
 				
-				if($condition_key && $condition_value){
+				if($condition_key && ($condition_value || (isset($condition['value']) && is_array($condition['value'])))){
 					if(in_array($condition_compare, array('IN', 'NOT IN'), true)){
 						if(!isset($condition['table']) || !$condition['table'] || $condition['table'] == "{$wpdb->prefix}kboard_order_item_meta"){
 							$this->multiple_option_keys[$condition_key] = $condition_key;
@@ -290,6 +288,11 @@ class KBOrderSales {
 							$condition_compare = '=';
 						}
 						
+						// 다중 값은 IN, NOT IN 비교에서만 지원한다.
+						if(count($condition_values) > 1){
+							$where[] = '1=0';
+							continue;
+						}
 						switch($condition_wildcard){
 							case 'left': $condition_value = "%{$condition_value}"; break;
 							case 'right': $condition_value = "{$condition_value}%"; break;
@@ -299,12 +302,12 @@ class KBOrderSales {
 						if(!isset($condition['table']) || !$condition['table'] || $condition['table'] == "{$wpdb->prefix}kboard_order_item_meta"){
 							$this->multiple_option_keys[$condition_key] = $condition_key;
 							$condition_index = array_search($condition_key, $this->multiple_option_keys);
-							$where[] = "(`meta_{$condition_index}`.`meta_key`='{$condition_key}' AND `meta_{$condition_index}`.`meta_value` {$condition_compare} '{$condition_value}')";
+							$where[] = $wpdb->prepare("(`meta_{$condition_index}`.`meta_key`=%s AND `meta_{$condition_index}`.`meta_value` {$condition_compare} %s)", $condition_key, $condition_value);
 						}
 						else{
 							$this->multiple_postmeta_keys[$condition_key] = $condition_key;
 							$condition_index = array_search($condition_key, $this->multiple_postmeta_keys);
-							$where[] = "(`postmeta_{$condition_index}`.`meta_key`='{$condition_key}' AND `postmeta_{$condition_index}`.`meta_value` {$condition_compare} '{$condition_value}')";
+							$where[] = $wpdb->prepare("(`postmeta_{$condition_index}`.`meta_key`=%s AND `postmeta_{$condition_index}`.`meta_value` {$condition_compare} %s)", $condition_key, $condition_value);
 						}
 					}
 				}

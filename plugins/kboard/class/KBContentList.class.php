@@ -1045,7 +1045,7 @@ class KBContentList {
 					$option_values[] = isset($option['value']) ? sanitize_text_field($option['value']) : '';
 				}
 				
-				$option_value = isset($option['value']) && is_array($option['value']) ? implode("','", array_map('esc_sql', $option_values)) : esc_sql($option_values[0]);
+				$option_value = $option_values[0];
 				$has_option_value = isset($option['value']) && is_array($option['value']) ? true : $option_value !== '';
 				$option_key = isset($option['key']) ? sanitize_key($option['key']) : '';
 				$option_compare = isset($option['compare']) ? esc_sql($option['compare']) : '';
@@ -1068,13 +1068,17 @@ class KBContentList {
 							$option_compare = '=';
 						}
 						
+						if(count($option_values) > 1){
+							$where[] = '1=0';
+							continue;
+						}
 						switch($option_wildcard){
 							case 'left': $option_value = "%{$option_value}"; break;
 							case 'right': $option_value = "{$option_value}%"; break;
 							case 'both': $option_value = "%{$option_value}%"; break;
 						}
 						
-						$where[] = "({$secret_guard}`option_{$option_index}`.`option_key`='{$option_key}' AND `option_{$option_index}`.`option_value` {$option_compare} '{$option_value}')";
+						$where[] = $wpdb->prepare("({$secret_guard}`option_{$option_index}`.`option_key`=%s AND `option_{$option_index}`.`option_value` {$option_compare} %s)", $option_key, $option_value);
 					}
 				}
 			}
