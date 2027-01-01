@@ -954,14 +954,29 @@ class KBoardFields {
 		$options = $content->option->toArray();
 		if(!$options) return array();
 
+		$fields = $this->getSkinFields();
+		$unmapped = array();
+		if(has_filter('kboard_document_add_option_value_field_data')){
+			// 다른 필드에 속한 키는 해당 필드의 공개 설정을 따른다.
+			$unmapped = $options;
+			unset($unmapped['ip']);
+			foreach($fields as $key=>$field){
+				$meta_key = sanitize_key(!empty($field['meta_key']) ? $field['meta_key'] : $key);
+				unset($unmapped[$meta_key]);
+			}
+		}
+
 		$visible = array();
-		foreach($this->getSkinFields() as $key=>$field){
-			$meta_key = sanitize_key(!empty($field['meta_key']) ? $field['meta_key'] : $key);
-			if($meta_key === 'ip' || !isset($options[$meta_key])) continue;
+		foreach($fields as $key=>$field){
+			$original_key = sanitize_key(!empty($field['meta_key']) ? $field['meta_key'] : $key);
+			if($original_key === 'ip') continue;
+			if(!isset($options[$original_key]) && (!$unmapped || !$this->canShowDocumentField($field))) continue;
 
 			$field = apply_filters('kboard_document_add_option_value_field_data', $field, $content, $this->board);
 			if(!$this->canShowDocumentField($field)) continue;
-			if($meta_key !== sanitize_key(!empty($field['meta_key']) ? $field['meta_key'] : $key)) continue;
+			$meta_key = sanitize_key(!empty($field['meta_key']) ? $field['meta_key'] : $key);
+			if(!isset($options[$meta_key])) continue;
+			if($meta_key !== $original_key && !isset($unmapped[$meta_key])) continue;
 
 			$value = $content->option->getListValue($meta_key);
 			if($value || $value === '0' || $value === 0){
