@@ -30,6 +30,7 @@ class KBContent {
 	var $tree_category_depth;
 	var $new_password;
 	var $class_type;
+	var $is_builder_list = false;
 	
 	public function __construct($board_id=''){
 		$upload_dir = wp_upload_dir();
@@ -44,17 +45,19 @@ class KBContent {
 		$value = '';
 		if(isset($this->row->{$name})){
 			if(in_array($name, array('title', 'content'))){
-				if(isset($this->row->status) && $this->row->status == 'pending_approval' && in_array(kboard_mod(kboard_builder_mod()), array('list', 'document'))){
-					if($this->isEditor()){
-						switch($name){
-							case 'title': return apply_filters('kboard_pending_approval_title', sprintf(__('&#91;Pending&#93; %s', 'kboard'), $this->row->title), $this); break;
-							case 'content': return apply_filters('kboard_pending_approval_content', sprintf(__('<p>&#91;Waiting for administrator Approval.&#93;</p>%s', 'kboard'), $this->row->content), $this); break;
-						}
-					}
-					else{
+				if(isset($this->row->status) && $this->row->status == 'pending_approval'){
+					// 최신글과 게시판 목록은 요청 모드와 관계없이 승인 대기 글을 가린다.
+					$is_view = in_array(kboard_mod(kboard_builder_mod()), array('list', 'document'));
+					if(($is_view || $this->is_builder_list) && !$this->isEditor()){
 						switch($name){
 							case 'title': return apply_filters('kboard_pending_approval_title', __('&#91;Pending&#93; Waiting for administrator Approval.', 'kboard'), $this); break;
 							case 'content': return apply_filters('kboard_pending_approval_content', __('&#91;Waiting for administrator Approval.&#93;', 'kboard'), $this); break;
+						}
+					}
+					else if($is_view){
+						switch($name){
+							case 'title': return apply_filters('kboard_pending_approval_title', sprintf(__('&#91;Pending&#93; %s', 'kboard'), $this->row->title), $this); break;
+							case 'content': return apply_filters('kboard_pending_approval_content', sprintf(__('<p>&#91;Waiting for administrator Approval.&#93;</p>%s', 'kboard'), $this->row->content), $this); break;
 						}
 					}
 				}

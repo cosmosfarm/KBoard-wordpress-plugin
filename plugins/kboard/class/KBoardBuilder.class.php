@@ -211,6 +211,7 @@ class KBoardBuilder
 	public function getList()
 	{
 		$list = new KBContentList($this->board_id);
+		$list->is_builder_list = true;
 		$list->category1($this->category1);
 		$list->category2($this->category2);
 		$list->category3($this->category3);
@@ -461,6 +462,7 @@ class KBoardBuilder
 	public function builderReply($parent_uid, $depth = 0)
 	{
 		$list = new KBContentList($this->board_id);
+		$list->is_builder_list = true;
 		$list->getReplyList($parent_uid);
 
 		$order = new KBOrder();

@@ -43,6 +43,7 @@ class KBContentList {
 	var $is_first;
 	var $is_rss = false;
 	var $is_latest = false;
+	var $is_builder_list = false;
 	var $dayofweek;
 	var $within_days = 0;
 	var $random = false;
@@ -1184,6 +1185,14 @@ class KBContentList {
 		return $this->resource;
 	}
 	
+	private function createListContent($class_type=null){
+		$content = new KBContent();
+		$content->class_type = $class_type;
+		$content->is_builder_list = $this->is_builder_list || $this->is_latest;
+		$content->initWithRow($this->row);
+		return $content;
+	}
+
 	/**
 	 * 리스트에서 다음 게시글을 반환한다.
 	 * @return KBContent
@@ -1208,9 +1217,7 @@ class KBContentList {
 			}
 			
 			next($this->resource);
-			$content = new KBContent();
-			$content->initWithRow($this->row);
-			return $content;
+			return $this->createListContent();
 		}
 		else{
 			unset($this->resource);
@@ -1319,10 +1326,7 @@ class KBContentList {
 			
 			if($this->row){
 				next($this->resource_popular);
-				$content = new KBContent();
-				$content->class_type = 'popular';
-				$content->initWithRow($this->row);
-				return $content;
+				return $this->createListContent('popular');
 			}
 		}
 		else{
@@ -1423,10 +1427,7 @@ class KBContentList {
 		
 		if($this->row){
 			next($this->resource_notice);
-			$content = new KBContent();
-			$content->class_type = 'notice';
-			$content->initWithRow($this->row);
-			return $content;
+			return $this->createListContent('notice');
 		}
 		else{
 			unset($this->resource_notice);
@@ -1472,9 +1473,7 @@ class KBContentList {
 		
 		if($this->row){
 			next($this->resource_reply);
-			$content = new KBContent();
-			$content->initWithRow($this->row);
-			return $content;
+			return $this->createListContent();
 		}
 		else{
 			unset($this->resource_reply);
