@@ -12,21 +12,28 @@ function kboard_autolink($text){
 	* http://css-tricks.com/snippets/php/find-urls-in-text-make-links/
 	*/
 	$protected_tags = array();
-	$text = preg_replace_callback('/<(iframe|a)\b[^>]*>.*?<\/\1>/is', function($matches) use (&$protected_tags) {
-		$hash = '__PROTECTED_TAG_' . count($protected_tags) . '__';
+	// 원문에 있는 문자열을 임시 표식으로 사용하지 않는다.
+	$prefix = '__PROTECTED_TAG_';
+	while(strpos($text, $prefix) !== false){
+		$prefix .= wp_rand() . '_';
+	}
+	$text = preg_replace_callback('/<(iframe|a)\b[^>]*>.*?<\/\1>/is', function($matches) use (&$protected_tags, $prefix) {
+		$hash = $prefix . count($protected_tags) . '__';
 		$protected_tags[$hash] = $matches[0];
 		return $hash;
 	}, $text);
 	
-	$text = preg_replace_callback('#(?<![="\'])(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?[^\\s<"\']+|shorts\/[a-zA-Z0-9\-_]+[^\\s<"\']*)|youtu\.be\/[a-zA-Z0-9\-_]+[^\\s<"\']*|vimeo\.com\/\d+[^\\s<"\']*)#i', function($matches) use (&$protected_tags) {
-		$hash = '__PROTECTED_TAG_' . count($protected_tags) . '__';
-		$protected_tags[$hash] = $matches[0];
+	$videos = array();
+	$text = preg_replace_callback('#(?<![="\'])(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?[^\\s<"\']+|shorts\/[a-zA-Z0-9\-_]+[^\\s<"\']*)|youtu\.be\/[a-zA-Z0-9\-_]+[^\\s<"\']*|vimeo\.com\/\d+[^\\s<"\']*)#i', function($matches) use (&$videos, $prefix) {
+		$hash = $prefix . 'v' . count($videos) . '__';
+		$videos[$hash] = $matches[0];
 		return $hash;
 	}, $text);
 	
-	$text = preg_replace_callback('/<[^>]+>/', function($matches) use (&$protected_tags) {
-		$hash = '__PROTECTED_TAG_' . count($protected_tags) . '__';
-		$protected_tags[$hash] = $matches[0];
+	$tags = array();
+	$text = preg_replace_callback('/<[^>]+>/', function($matches) use (&$tags, $prefix) {
+		$hash = $prefix . 't' . count($tags) . '__';
+		$tags[$hash] = $matches[0];
 		return $hash;
 	}, $text);
 	
@@ -36,8 +43,11 @@ function kboard_autolink($text){
 		$text
 	);
 	
-	foreach($protected_tags as $hash => $original){
-		$text = str_replace($hash, $original, $text);
+	// 태그 안의 영상 주소 등 중첩된 표식은 생성 순서의 역순으로 복원한다.
+	if($tags) $text = strtr($text, $tags);
+	if($videos) $text = strtr($text, $videos);
+	if($protected_tags){
+		$text = strtr($text, $protected_tags);
 	}
 
 	return $text;
