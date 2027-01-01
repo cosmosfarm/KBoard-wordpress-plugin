@@ -156,17 +156,10 @@ class KBComment {
 		return !$document->isTrash() && ($document->status != 'pending_approval' || $document->isEditor()) && ($document->isReader() || $document->isConfirm());
 	}
 
-	/** 업데이트 전에 열어 둔 단일 확인값도 목록으로 읽는다. */
-	private function getActionTokens($action){
-		$entries = $_SESSION['kboard_comment_action'][$this->uid][$action] ?? array();
-		if(isset($entries[0]) && is_string($entries[0])) return array($entries);
-		return $entries;
-	}
-
 	/** 비회원이 여러 창에서 수정할 때도 각 폼은 한 번씩만 사용할 수 있다. */
 	public function issueActionToken($action){
 		$token = wp_generate_password(40, false);
-		$entries = $action === 'update' ? array_slice($this->getActionTokens($action), -7) : array();
+		$entries = $action === 'update' ? array_slice($_SESSION['kboard_comment_action'][$this->uid][$action] ?? array(), -7) : array();
 		$entries[] = array($token, time(), wp_hash($this->getPassword()));
 		$_SESSION['kboard_comment_action'][$this->uid][$action] = $entries;
 		return $token;
@@ -174,9 +167,9 @@ class KBComment {
 
 	public function consumeActionToken($action, $token){
 		if(!is_string($token)) return false;
-		$entries = $this->getActionTokens($action);
+		$entries = $_SESSION['kboard_comment_action'][$this->uid][$action] ?? array();
 		foreach($entries as $index=>$entry){
-			if(!hash_equals($entry[0], $token)) continue;
+			if(!is_array($entry) || !hash_equals($entry[0], $token)) continue;
 			unset($entries[$index]);
 			if($entries) $_SESSION['kboard_comment_action'][$this->uid][$action] = array_values($entries);
 			else unset($_SESSION['kboard_comment_action'][$this->uid][$action]);
