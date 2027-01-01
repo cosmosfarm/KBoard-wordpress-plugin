@@ -131,10 +131,10 @@ class KBCommentList {
 		if($keyword){
 			$keyword = esc_sql($keyword);
 			if($search){
-				// 사용자 정의 컬럼은 허용하되 단일 식별자만 사용한다.
-				if(!is_string($search) || !preg_match('/^(?! )[\p{L}\p{M}\p{N}_. -]+(?<! )$/uD', $search) || strtolower($search) === 'password'){
+				if(!is_string($search) || strtolower(trim($search)) === 'password'){
 					$search = 'content';
 				}
+				$search = str_replace('`', '``', esc_sql($search));
 				$where[] = "(`{$search}` LIKE '%{$keyword}%')";
 			}
 			else{
