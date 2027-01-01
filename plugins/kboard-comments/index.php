@@ -127,7 +127,7 @@ function kboard_comments_list(){
  * @param array $atts
  * @return string
  */
-function kboard_comments_builder($atts){
+function kboard_comments_builder($atts, $content=null, $tag=''){
 	$atts = shortcode_atts(array(
 		'board' => new KBoard(),
 		'board_id' => '',
@@ -136,6 +136,22 @@ function kboard_comments_builder($atts){
 		'skin' => '',
 	), $atts, 'kboard_comments');
 	
+	// 글에 직접 삽입된 숏코드는 해당 원문의 게시판과 권한을 사용한다.
+	if($tag === 'kboard_comments'){
+		if(!is_scalar($atts['content_uid']) || !preg_match('/^[1-9][0-9]*$/D', (string)$atts['content_uid'])) return '';
+		$document = new KBContent();
+		$document->initWithUID(intval($atts['content_uid']));
+		if(!$document->uid || !$document->visibleComments()) return '';
+		if(method_exists($document, 'isDirectReader') ? !$document->isDirectReader() : (!$document->isReader() && !$document->isConfirm())) return '';
+		$board = $document->getBoard();
+		$atts['board'] = $board;
+		$atts['board_id'] = $board->id;
+		$atts['content_uid'] = intval($document->uid);
+		$atts['permission_comment_write'] = $board->meta->permission_comment_write;
+		if(!$atts['skin']) $atts['skin'] = $board->meta->comment_skin;
+		if(!function_exists('kboard_autolink')) include_once KBOARD_DIR_PATH.'/helper/Autolink.helper.php';
+	}
+
 	$builder = new KBCommentsBuilder();
 	$builder->board = $atts['board'];
 	$builder->board_id = $atts['board_id'];
