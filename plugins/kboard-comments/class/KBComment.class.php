@@ -128,10 +128,10 @@ class KBComment {
 		global $wpdb;
 		// 댓글 권한 확인 시 만료된 공지는 메모리에서만 해제해 원글의 수정일을 보존한다.
 		$full = $full || has_filter('kboard_content_value') || has_filter('all');
-		$fields = $full ? '*' : 'uid, board_id, parent_uid, member_uid, secret, status, notice, notice_expired_date, password';
-		$row = $wpdb->get_row($wpdb->prepare("SELECT {$fields} FROM `{$wpdb->prefix}kboard_board_content` WHERE uid=%d LIMIT 1", intval($content_uid)));
+		// 구버전에는 공지 만료 열이 없으므로 기존처럼 해당 원글 한 건을 읽는다.
+		$row = $wpdb->get_row($wpdb->prepare("SELECT * FROM `{$wpdb->prefix}kboard_board_content` WHERE uid=%d LIMIT 1", intval($content_uid)));
 		if(!$row) return false;
-		if($row->notice && $row->notice_expired_date){
+		if($row->notice && !empty($row->notice_expired_date)){
 			$expires = preg_replace('/[^0-9]/', '', $row->notice_expired_date);
 			if($expires && date('YmdHis', current_time('timestamp')) > $expires) $row->notice = $row->notice_expired_date = '';
 		}
