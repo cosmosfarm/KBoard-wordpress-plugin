@@ -146,8 +146,7 @@ function kboard_comments_builder($atts, $content=null, $tag=''){
 		$atts['board'] = $board;
 		$atts['board_id'] = $board->id;
 		$atts['content_uid'] = intval($document->uid);
-		$atts['permission_comment_write'] = $board->meta->permission_comment_write;
-		if(!$atts['skin']) $atts['skin'] = $board->meta->comment_skin;
+		if($board->meta->permission_comment_write) $atts['permission_comment_write'] = $board->meta->permission_comment_write;
 		if(!function_exists('kboard_autolink')) include_once KBOARD_DIR_PATH.'/helper/Autolink.helper.php';
 	}
 
