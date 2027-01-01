@@ -24,7 +24,8 @@ class KBContentOption {
 			$object = $this->row[$key];
 			if(is_string($this->row[$key])){
 				$object = @unserialize($this->row[$key], array('allowed_classes'=>false));
-				if($this->containsObject($object)){
+				// PHP가 생성하지 않는 이스케이프 문자열 형식은 중첩 값도 원문으로 유지한다.
+				if($this->containsObject($object) || (strpos($this->row[$key], 'S:') !== false && serialize($object) !== $this->row[$key])){
 					$object = false;
 				}
 			}
