@@ -459,7 +459,7 @@ class KBCommentController {
 		}
 		
 		if($password){
-			if(!wp_verify_nonce($_REQUEST['kboard-comments-update-nonce'], "kboard-comments-update-{$comment->getPassword()}") || !$comment->consumeActionToken('update', $password)){
+			if(!wp_verify_nonce($_REQUEST['kboard-comments-update-nonce'], "kboard-comments-update-{$comment->getPassword()}")){
 				die("<script>alert('".__('You do not have permission.', 'kboard-comments')."');history.go(-1);</script>");
 			}
 		}
@@ -471,6 +471,11 @@ class KBCommentController {
 		
 		$message = kboard_get_forbidden_word_message($content, 'content', $board, true);
 		if($message !== null) die('<script>alert('.wp_json_encode($message).');history.go(-1);</script>');
+
+		// 입력 오류를 고쳐 다시 제출할 수 있도록 저장 직전에만 확인값을 사용한다.
+		if($password && !$comment->consumeActionToken('update', $password)){
+			die("<script>alert('".__('You do not have permission.', 'kboard-comments')."');history.go(-1);</script>");
+		}
 
 		do_action('kboard_comments_pre_update', $comment->uid, $comment->content_uid, $board);
 		
