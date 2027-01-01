@@ -266,7 +266,7 @@ class KBoardBuilder
 			$_data = array();
 			$_data['uid'] = $content->uid;
 			$_data['member_uid'] = $can_read ? $content->member_uid : 0;
-			$_data['member_display'] = $can_read ? $content->member_display : '';
+			$_data['member_display'] = $can_read ? ($this->is_ajax ? $content->getUserName() : $content->member_display) : '';
 			$_data['title'] = $content->title;
 			$_data['content'] = $can_read ? $content->content : '';
 			$_data['date'] = $content->date;
