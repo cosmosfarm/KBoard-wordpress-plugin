@@ -253,6 +253,7 @@ class KBoardBuilder
 
 		$list = $this->getList();
 		$data = array();
+		$list_fields = array();
 
 		while ($content = $list->hasNext()) {
 			$url = new KBUrl();
@@ -287,7 +288,8 @@ class KBoardBuilder
 			$_data['attach'] = $can_read ? $this->getSafeListAttachments($content->attach) : (object) array();
 			$_data['option'] = array();
 			if ($can_read && $this->is_ajax) {
-				$_data['option'] = $content->getBoard()->fields()->getAjaxListOptions($content);
+				$board = $content->getBoard();
+				$_data['option'] = $board->fields()->getAjaxListOptions($content, $list_fields[$board->id]);
 			} else if ($can_read) {
 				$_data['option'] = $content->option->toArray();
 			}

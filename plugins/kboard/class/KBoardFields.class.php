@@ -949,42 +949,66 @@ class KBoardFields {
 		return !empty($field['show_document']);
 	}
 
-	/** 읽을 수 있는 글의 AJAX 목록에는 공개된 저장 키만 기존 형식으로 반환한다. */
-	public function getAjaxListOptions($content){
+	/** 게시글을 전달받는 필터가 있으면 표시 설정을 글마다 확인한다. */
+	private function usesContentInFieldFilter(){
+		global $wp_filter;
+		if(has_filter('all')) return true;
+		$hook = $wp_filter['kboard_document_add_option_value_field_data'] ?? null;
+		if(!$hook) return false;
+		if(!isset($hook->callbacks)) return true;
+		foreach($hook->callbacks as $callbacks){
+			foreach($callbacks as $callback){
+				if($callback['accepted_args'] !== 1) return true;
+			}
+		}
+		return false;
+	}
+
+	/** 같은 목록과 게시판에서 필드 설정만 공유한다. 글의 값과 권한은 공유하지 않는다. */
+	public function getAjaxListOptions($content, &$layout=null){
 		$options = $content->option->toArray();
+		unset($options['ip']);
 		if(!$options) return array();
 
-		$fields = $this->getSkinFields();
-		$unmapped = array();
-		if(has_filter('kboard_document_add_option_value_field_data')){
-			// 다른 필드에 속한 키는 해당 필드의 공개 설정을 따른다.
-			$unmapped = $options;
-			unset($unmapped['ip']);
-			foreach($fields as $key=>$field){
-				$meta_key = sanitize_key(!empty($field['meta_key']) ? $field['meta_key'] : $key);
-				unset($unmapped[$meta_key]);
+		if($layout === null){
+			$layout = array('fields'=>$this->getSkinFields(), 'keys'=>array());
+			foreach($layout['fields'] as $key=>$field){
+				$layout['keys'][$key] = sanitize_key(!empty($field['meta_key']) ? $field['meta_key'] : $key);
 			}
+			$layout['registered'] = array_flip($layout['keys']);
 		}
 
 		$visible = array();
-		foreach($fields as $key=>$field){
-			$original_key = sanitize_key(!empty($field['meta_key']) ? $field['meta_key'] : $key);
+		$filter = has_filter('kboard_document_add_option_value_field_data') || has_filter('all');
+		$per_post = $filter && $this->usesContentInFieldFilter();
+		$filter_value = has_filter('kboard_content_option_value') || has_filter('all');
+		$unmapped = $filter && array_diff_key($options, $layout['registered']);
+		foreach($layout['fields'] as $key=>$field){
+			$original_key = $layout['keys'][$key];
 			if($original_key === 'ip') continue;
 			if(!isset($options[$original_key]) && (!$unmapped || !$this->canShowDocumentField($field))) continue;
 
-			$field = apply_filters('kboard_document_add_option_value_field_data', $field, $content, $this->board);
+			if($filter){
+				if(!$per_post && isset($layout['filtered'][$key])){
+					$field = $layout['filtered'][$key];
+				}
+				else{
+					$field = apply_filters('kboard_document_add_option_value_field_data', $field, $content, $this->board);
+					if(!$per_post) $layout['filtered'][$key] = $field;
+				}
+			}
 			if(!$this->canShowDocumentField($field)) continue;
 			$meta_key = sanitize_key(!empty($field['meta_key']) ? $field['meta_key'] : $key);
+			if($meta_key !== $original_key && isset($layout['registered'][$meta_key])) continue;
 			if(!isset($options[$meta_key])) continue;
-			if($meta_key !== $original_key && !isset($unmapped[$meta_key])) continue;
 
-			$value = $content->option->getListValue($meta_key);
-			if($value || $value === '0' || $value === 0){
+			if($filter_value){
+				$value = $content->option->getListValue($meta_key);
+				if(!$value && $value !== '0' && $value !== 0) continue;
 				$options[$meta_key] = $value;
-				$visible[$meta_key] = true;
 			}
+			$visible[$meta_key] = true;
 		}
-		// 저장된 옵션의 순서를 유지한다.
 		return array_intersect_key($options, $visible);
 	}
 
