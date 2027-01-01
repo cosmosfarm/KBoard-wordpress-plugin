@@ -792,8 +792,13 @@ function kboard_builtin_pg_init($pg, $args=array()){
  */
 function kboard_video_url_to_iframe($content){
 	$protected_tags = array();
-	$content = preg_replace_callback('/<(iframe|a)\b[^>]*>.*?<\/\1>/is', function($matches) use (&$protected_tags){
-		$hash = '__KBOARD_VIDEO_PROTECTED_TAG_' . count($protected_tags) . '__';
+	// 원문에 있는 문자열을 임시 표식으로 사용하지 않는다.
+	$prefix = '__KBOARD_VIDEO_PROTECTED_TAG_';
+	while(strpos($content, $prefix) !== false){
+		$prefix .= wp_rand() . '_';
+	}
+	$content = preg_replace_callback('/<(iframe|a)\b[^>]*>.*?<\/\1>/is', function($matches) use (&$protected_tags, $prefix){
+		$hash = $prefix . count($protected_tags) . '__';
 		$protected_tags[$hash] = $matches[0];
 		return $hash;
 	}, $content);
@@ -835,8 +840,8 @@ function kboard_video_url_to_iframe($content){
 		$content
 	);
 	
-	foreach($protected_tags as $hash => $original){
-		$content = str_replace($hash, $original, $content);
+	if($protected_tags){
+		$content = strtr($content, $protected_tags);
 	}
 	
 	return $content;
