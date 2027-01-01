@@ -122,7 +122,7 @@ class KBCommentController {
 			else if(!$document->uid || (method_exists($document, 'isDirectReader') ? !$document->isDirectReader() : (!$document->isReader() && !$document->isConfirm()))){
 				die("<script>alert('".__('You do not have permission.', 'kboard-comments')."');history.go(-1);</script>");
 			}
-			else if(!$comment_builder->isWriter()){
+			else if(!$document->visibleComments() || !$comment_builder->isWriter()){
 				die('<script>alert("'.__('You do not have permission.', 'kboard-comments').'");history.go(-1);</script>');
 			}
 			else if(!is_user_logged_in() && !$member_display){
@@ -249,6 +249,9 @@ class KBCommentController {
 			
 			if($board->meta->comment_permit){
 				$status = 'pending_approval';
+			}
+			else if($status !== 'pending_approval' || !$board->isAdmin()){
+				$status = '';
 			}
 			
 			$comment_list = new KBCommentList($content_uid);
