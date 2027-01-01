@@ -926,7 +926,24 @@ class KBoardFields {
 			$meta_key = (isset($field['meta_key']) && $field['meta_key']) ? $field['meta_key'] : $key;
 			$option_value = $content->option->{$meta_key};
 			
-			if($this->canShowDocumentField($field) && $option_value){
+			$show_document_mode = $field['show_document_mode'] ?? '';
+			$show_document_roles = $field['show_document_roles'] ?? array();
+			$legacy_show_document = $field['show_document'] ?? '';
+			$can_show = false;
+			
+			if($show_document_mode == '1'){
+				$can_show = true;
+			}
+			else if($show_document_mode == 'roles'){
+				if(current_user_can('administrator') || array_intersect(array_keys(wp_get_current_user()->caps), (array)$show_document_roles)){
+					$can_show = true;
+				}
+			}
+			else if($legacy_show_document){
+				$can_show = true;
+			}
+			
+			if($can_show && $option_value){
 				if(!(isset($field['field_name']) && $field['field_name'])){
 					$field['field_name'] = $this->getFieldLabel($field);
 				}
