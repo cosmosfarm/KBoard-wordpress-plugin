@@ -18,8 +18,20 @@ class KBContentOption {
 	}
 	
 	public function __get($key){
-		$value = '';
 		$key = sanitize_key($key);
+		return apply_filters('kboard_content_option_value', $this->decodeValue($key), $key, $this);
+	}
+
+	/** 목록에서는 필터가 값을 변경한 경우에만 저장 형식을 대체한다. */
+	public function getListValue($key){
+		if(!has_filter('kboard_content_option_value') && !has_filter('all')) return $this->row[$key];
+		$value = $this->decodeValue($key);
+		$filtered = apply_filters('kboard_content_option_value', $value, $key, $this);
+		return $filtered === $value ? $this->row[$key] : $filtered;
+	}
+
+	private function decodeValue($key){
+		$value = '';
 		if(isset($this->row[$key])){
 			$object = $this->row[$key];
 			if(is_string($this->row[$key])){
@@ -36,7 +48,7 @@ class KBContentOption {
 				$value = $this->row[$key];
 			}
 		}
-		return apply_filters('kboard_content_option_value', $value, $key, $this);
+		return $value;
 	}
 
 	/**

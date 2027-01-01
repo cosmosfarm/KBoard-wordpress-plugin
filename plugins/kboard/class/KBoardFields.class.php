@@ -926,24 +926,7 @@ class KBoardFields {
 			$meta_key = (isset($field['meta_key']) && $field['meta_key']) ? $field['meta_key'] : $key;
 			$option_value = $content->option->{$meta_key};
 			
-			$show_document_mode = $field['show_document_mode'] ?? '';
-			$show_document_roles = $field['show_document_roles'] ?? array();
-			$legacy_show_document = $field['show_document'] ?? '';
-			$can_show = false;
-			
-			if($show_document_mode == '1'){
-				$can_show = true;
-			}
-			else if($show_document_mode == 'roles'){
-				if(current_user_can('administrator') || array_intersect(array_keys(wp_get_current_user()->caps), (array)$show_document_roles)){
-					$can_show = true;
-				}
-			}
-			else if($legacy_show_document){
-				$can_show = true;
-			}
-			
-			if($can_show && $option_value){
+			if($this->canShowDocumentField($field) && $option_value){
 				if(!(isset($field['field_name']) && $field['field_name'])){
 					$field['field_name'] = $this->getFieldLabel($field);
 				}
@@ -955,6 +938,41 @@ class KBoardFields {
 		return $option_value_list;
 	}
 	
+	/** 본문 표시 설정과 기존 스킨의 공개 설정을 함께 확인한다. */
+	private function canShowDocumentField($field){
+		$mode = $field['show_document_mode'] ?? '';
+		if($mode == '1') return true;
+		if($mode == 'roles'){
+			$roles = (array)($field['show_document_roles'] ?? array());
+			return current_user_can('administrator') || array_intersect(array_keys(wp_get_current_user()->caps), $roles);
+		}
+		return !empty($field['show_document']);
+	}
+
+	/** 읽을 수 있는 글의 AJAX 목록에는 공개된 저장 키만 기존 형식으로 반환한다. */
+	public function getAjaxListOptions($content){
+		$options = $content->option->toArray();
+		if(!$options) return array();
+
+		$visible = array();
+		foreach($this->getSkinFields() as $key=>$field){
+			$meta_key = sanitize_key(!empty($field['meta_key']) ? $field['meta_key'] : $key);
+			if($meta_key === 'ip' || !isset($options[$meta_key])) continue;
+
+			$field = apply_filters('kboard_document_add_option_value_field_data', $field, $content, $this->board);
+			if(!$this->canShowDocumentField($field)) continue;
+			if($meta_key !== sanitize_key(!empty($field['meta_key']) ? $field['meta_key'] : $key)) continue;
+
+			$value = $content->option->getListValue($meta_key);
+			if($value || $value === '0' || $value === 0){
+				$options[$meta_key] = $value;
+				$visible[$meta_key] = true;
+			}
+		}
+		// 저장된 옵션의 순서를 유지한다.
+		return array_intersect_key($options, $visible);
+	}
+
 	/**
 	 * 게시글에 표시할 첨부파일을 반환한다.
 	 * @param KBContent $content

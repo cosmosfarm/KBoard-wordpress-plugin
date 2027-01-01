@@ -287,12 +287,7 @@ class KBoardBuilder
 			$_data['attach'] = $can_read ? $this->getSafeListAttachments($content->attach) : (object) array();
 			$_data['option'] = array();
 			if ($can_read && $this->is_ajax) {
-				// 공개 응답은 본문 표시 권한을 따르고 작성자 IP는 제외한다.
-				foreach ($content->getDocumentOptions() as $key => $option) {
-					if (sanitize_key($key) !== 'ip') {
-						$_data['option'][$key] = $option['value'];
-					}
-				}
+				$_data['option'] = $content->getBoard()->fields()->getAjaxListOptions($content);
 			} else if ($can_read) {
 				$_data['option'] = $content->option->toArray();
 			}
