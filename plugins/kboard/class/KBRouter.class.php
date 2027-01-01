@@ -37,7 +37,7 @@ class KBRouter {
 	/** 복제 글 본문의 숏코드만 실행 직전에 원문으로 반환한다. */
 	public function protectSearchPostShortcodes($output, $tag, $attr, $match){
 		global $post;
-		if(isset($post->post_type) && $post->post_type === 'kboard' && doing_filter('the_content')){
+		if($output === false && isset($post->post_type) && $post->post_type === 'kboard' && doing_filter('the_content')){
 			return $match[0];
 		}
 		return $output;
