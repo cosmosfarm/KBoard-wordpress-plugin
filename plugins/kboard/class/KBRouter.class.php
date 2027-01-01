@@ -29,18 +29,18 @@ class KBRouter {
 			'query_var' => 'kboard_content_redirect',
 			'public'=> true
 		));
-		add_filter('the_content', array($this, 'protectSearchPostShortcodes'), 1);
+		add_filter('pre_do_shortcode_tag', array($this, 'protectSearchPostShortcodes'), 1, 4);
 		add_filter('posts_clauses', array($this, 'protectSearchPosts'), 99, 2);
 		add_filter('posts_pre_query', array($this, 'protectUnfilteredSearchPosts'), 99, 2);
 	}
 
-	/** 검색용 복제 글에서는 원문을 보존하되 숏코드를 실행하지 않는다. */
-	public function protectSearchPostShortcodes($content){
+	/** 복제 글 본문의 숏코드만 실행 직전에 원문으로 반환한다. */
+	public function protectSearchPostShortcodes($output, $tag, $attr, $match){
 		global $post;
-		if(isset($post->post_type) && $post->post_type === 'kboard'){
-			return str_replace('[', '&#91;', $content);
+		if(isset($post->post_type) && $post->post_type === 'kboard' && doing_filter('the_content')){
+			return $match[0];
 		}
-		return $content;
+		return $output;
 	}
 
 	/** 워드프레스 복제 글은 사용자와 무관하게 공개로 확인되는 내용만 노출한다. */
