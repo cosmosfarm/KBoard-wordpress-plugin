@@ -1192,14 +1192,6 @@ class KBContentList {
 		return $this->resource;
 	}
 	
-	private function createListContent($class_type=null){
-		$content = new KBContent();
-		$content->class_type = $class_type;
-		$content->is_builder_list = $this->is_builder_list || $this->is_latest;
-		$content->initWithRow($this->row);
-		return $content;
-	}
-
 	/**
 	 * 리스트에서 다음 게시글을 반환한다.
 	 * @return KBContent
@@ -1224,7 +1216,10 @@ class KBContentList {
 			}
 			
 			next($this->resource);
-			return $this->createListContent();
+			$content = new KBContent();
+			$content->is_builder_list = $this->is_builder_list || $this->is_latest;
+			$content->initWithRow($this->row);
+			return $content;
 		}
 		else{
 			unset($this->resource);
@@ -1333,7 +1328,11 @@ class KBContentList {
 			
 			if($this->row){
 				next($this->resource_popular);
-				return $this->createListContent('popular');
+				$content = new KBContent();
+				$content->class_type = 'popular';
+				$content->is_builder_list = $this->is_builder_list || $this->is_latest;
+				$content->initWithRow($this->row);
+				return $content;
 			}
 		}
 		else{
@@ -1434,7 +1433,11 @@ class KBContentList {
 		
 		if($this->row){
 			next($this->resource_notice);
-			return $this->createListContent('notice');
+			$content = new KBContent();
+			$content->class_type = 'notice';
+			$content->is_builder_list = $this->is_builder_list || $this->is_latest;
+			$content->initWithRow($this->row);
+			return $content;
 		}
 		else{
 			unset($this->resource_notice);
@@ -1480,7 +1483,10 @@ class KBContentList {
 		
 		if($this->row){
 			next($this->resource_reply);
-			return $this->createListContent();
+			$content = new KBContent();
+			$content->is_builder_list = $this->is_builder_list || $this->is_latest;
+			$content->initWithRow($this->row);
+			return $content;
 		}
 		else{
 			unset($this->resource_reply);
