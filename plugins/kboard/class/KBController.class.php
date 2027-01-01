@@ -1264,8 +1264,10 @@ class KBController {
 		if(isset($_POST['content_uid']) && intval($_POST['content_uid'])){
 			$content = new KBContent();
 			$content->initWithUID($_POST['content_uid']);
-			if($content->isEditor() || $content->isConfirm()){
-				$board = $content->getBoard();
+			$board = $content->getBoard();
+			// 비밀번호 확인은 전체 쓰기 게시판의 비회원 글에만 편집 권한을 부여한다.
+			if($content->uid && !$content->isTrash() && ($content->isEditor() ||
+				(!$content->member_uid && $board->permission_write == 'all' && !$board->meta->use_prevent_modify_delete && $content->isConfirm()))){
 				$data = isset($_POST['data']) && is_array($_POST['data']) ? wp_unslash($_POST['data']) : array();
 				unset($data['thumbnail_file'], $data['thumbnail_name']);
 				if(!$board->isAdmin()){
