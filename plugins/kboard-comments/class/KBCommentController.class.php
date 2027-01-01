@@ -374,7 +374,7 @@ class KBCommentController {
 		$comment->initWithUID($uid);
 		$board = $comment->getBoard();
 		
-		if(!$comment->canReadDocument() || (!$comment->isEditor() && !$password)){
+		if(!$comment->canReadDocument() || (!$comment->isEditor() && (!$password || $board->meta->use_prevent_comment_modify_delete == 1))){
 			die("<script>alert('".__('You do not have permission.', 'kboard-comments')."');history.go(-1);</script>");
 		}
 		
@@ -453,7 +453,7 @@ class KBCommentController {
 		$comment->initWithUID($uid);
 		$board = $comment->getBoard();
 		
-		if(!$comment->canReadDocument() || (!$comment->isEditor() && !$password)){
+		if(!$comment->canReadDocument() || (!$comment->isEditor() && (!$password || $board->meta->use_prevent_comment_modify_delete == 1))){
 			die("<script>alert('".__('You do not have permission.', 'kboard-comments')."');history.go(-1);</script>");
 		}
 		

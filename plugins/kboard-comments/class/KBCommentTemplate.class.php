@@ -30,7 +30,7 @@ class KBCommentTemplate {
 		if(!$comment->uid || !$comment->canReadDocument()){
 			die("<script>alert('".__('Comment does not exist.', 'kboard-comments')."');window.close();</script>");
 		}
-		if(!$comment->getPassword()){
+		if(!$comment->getPassword() || ($comment->getBoard()->meta->use_prevent_comment_modify_delete == 1 && !$comment->isEditor())){
 			die("<script>alert('".__('You do not have permission.', 'kboard-comments')."');window.close();</script>");
 		}
 		
@@ -87,7 +87,7 @@ class KBCommentTemplate {
 		if(!$comment->uid || !$comment->canReadDocument()){
 			die("<script>alert('".__('Comment does not exist.', 'kboard-comments')."');window.close();</script>");
 		}
-		if(!$comment->getPassword() && !is_user_logged_in()){
+		if((!$comment->getPassword() && !is_user_logged_in()) || ($comment->getBoard()->meta->use_prevent_comment_modify_delete == 1 && !$comment->isEditor())){
 			die("<script>alert('".__('You do not have permission.', 'kboard-comments')."');window.close();</script>");
 		}
 		
