@@ -949,21 +949,6 @@ class KBoardFields {
 		return !empty($field['show_document']);
 	}
 
-	/** 게시글을 전달받는 필터가 있으면 표시 설정을 글마다 확인한다. */
-	private function usesContentInFieldFilter(){
-		global $wp_filter;
-		if(has_filter('all')) return true;
-		$hook = $wp_filter['kboard_document_add_option_value_field_data'] ?? null;
-		if(!$hook) return false;
-		if(!isset($hook->callbacks)) return true;
-		foreach($hook->callbacks as $callbacks){
-			foreach($callbacks as $callback){
-				if($callback['accepted_args'] !== 1) return true;
-			}
-		}
-		return false;
-	}
-
 	/** 같은 목록과 게시판에서 필드 설정만 공유한다. 글의 값과 권한은 공유하지 않는다. */
 	public function getAjaxListOptions($content, &$layout=null){
 		$options = $content->option->toArray();
@@ -980,7 +965,6 @@ class KBoardFields {
 
 		$visible = array();
 		$filter = has_filter('kboard_document_add_option_value_field_data') || has_filter('all');
-		$per_post = $filter && $this->usesContentInFieldFilter();
 		$filter_value = has_filter('kboard_content_option_value') || has_filter('all');
 		$unmapped = $filter && array_diff_key($options, $layout['registered']);
 		foreach($layout['fields'] as $key=>$field){
@@ -989,13 +973,7 @@ class KBoardFields {
 			if(!isset($options[$original_key]) && (!$unmapped || !$this->canShowDocumentField($field))) continue;
 
 			if($filter){
-				if(!$per_post && isset($layout['filtered'][$key])){
-					$field = $layout['filtered'][$key];
-				}
-				else{
-					$field = apply_filters('kboard_document_add_option_value_field_data', $field, $content, $this->board);
-					if(!$per_post) $layout['filtered'][$key] = $field;
-				}
+				$field = apply_filters('kboard_document_add_option_value_field_data', $field, $content, $this->board);
 			}
 			if(!$this->canShowDocumentField($field)) continue;
 			$meta_key = sanitize_key(!empty($field['meta_key']) ? $field['meta_key'] : $key);
