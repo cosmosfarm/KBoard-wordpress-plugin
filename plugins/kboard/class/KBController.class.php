@@ -1188,7 +1188,7 @@ class KBController {
 		if(isset($_POST['document_uid']) && intval($_POST['document_uid'])){
 			$content = new KBContent();
 			$content->initWithUID($_POST['document_uid']);
-			if($content->uid){
+			if($content->uid && $content->isDirectReader()){
 				$board = $content->getBoard();
 				if($board->isVote()){
 					$args['target_uid'] = $content->uid;
@@ -1226,7 +1226,7 @@ class KBController {
 		if(isset($_POST['document_uid']) && intval($_POST['document_uid'])){
 			$content = new KBContent();
 			$content->initWithUID($_POST['document_uid']);
-			if($content->uid){
+			if($content->uid && $content->isDirectReader()){
 				$board = $content->getBoard();
 				if($board->isVote()){
 					$args['target_uid'] = $content->uid;

@@ -66,7 +66,7 @@ class KBComment {
 		global $wpdb;
 		
 		$stored_password = $this->getPassword();
-		if(!kboard_password_verify($password, $stored_password)){
+		if(kboard_password_is_hashed(sanitize_text_field($password)) || !kboard_password_verify($password, $stored_password)){
 			return false;
 		}
 		if($migrate && $this->uid && kboard_password_needs_migration($stored_password)){
@@ -123,6 +123,31 @@ class KBComment {
 		return $this->attach;
 	}
 	
+	/** 댓글 작업 전에 원문 열람 권한을 확인한다. */
+	public function canReadDocument(){
+		if(!$this->uid || !$this->content_uid) return false;
+		$document = new KBContent();
+		$document->initWithUID($this->content_uid);
+		if(!$document->uid) return false;
+		if(method_exists($document, 'isDirectReader')) return $document->isDirectReader();
+		return !$document->isTrash() && ($document->status != 'pending_approval' || $document->isEditor()) && ($document->isReader() || $document->isConfirm());
+	}
+
+	/** 확인된 비회원에게만 작업별 일회용 값을 발급한다. */
+	public function issueActionToken($action){
+		$token = wp_generate_password(40, false);
+		$_SESSION['kboard_comment_action'][$this->uid][$action] = array($token, time(), wp_hash($this->getPassword()));
+		return $token;
+	}
+
+	public function consumeActionToken($action, $token){
+		if(!is_string($token) || empty($_SESSION['kboard_comment_action'][$this->uid][$action])) return false;
+		$entry = $_SESSION['kboard_comment_action'][$this->uid][$action];
+		if(!hash_equals($entry[0], $token)) return false;
+		unset($_SESSION['kboard_comment_action'][$this->uid][$action]);
+		return time() - $entry[1] <= 30 * MINUTE_IN_SECONDS && hash_equals($entry[2], wp_hash($this->getPassword()));
+	}
+
 	/**
 	 * 게시판 정보를 반환한다.
 	 * @return KBoard

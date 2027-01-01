@@ -22,6 +22,7 @@
 <body>
 <h1 class="kboard-popup-title"><?php echo __('Password confirmation', 'kboard-comments')?></h1>
 <form id="kbaord-comments-confirm-form" method="post" action="<?php echo $submit_action_url?>" onsubmit="return password_checker(this)">
+	<?php wp_nonce_field('kboard-comment-confirm-'.$uid, 'kboard_comments_confirm_nonce', false)?>
 	<div class="kboard-popup-form">
 		<div class="kboard-popup-row"><input type="password" name="password" placeholder="<?php echo __('Password', 'kboard-comments')?>" autofocus required></div>
 		<div class="kboard-popup-row row-button"><button type="submit"><?php echo __('Submit', 'kboard-comments')?></button></div>

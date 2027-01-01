@@ -40,7 +40,11 @@ function kboard_comments_execute(form) {
 
 function kboard_comments_delete(url) {
 	if (confirm(kboard_comments_localize_strings.are_you_sure_you_want_to_delete)) {
-		window.location.href = url;
+		var form = document.createElement('form');
+		form.method = 'post';
+		form.action = url;
+		document.body.appendChild(form);
+		form.submit();
 	}
 	return false;
 }

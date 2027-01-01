@@ -78,7 +78,7 @@ class KBCommentController {
 			if($parent_uid){
 				$parent = new KBComment();
 				$parent->initWithUID($parent_uid);
-				if(!$parent->uid || intval($parent->content_uid) !== intval($content_uid)){
+				if(!$parent->uid || intval($parent->content_uid) !== intval($content_uid) || !$parent->isReader()){
 					wp_die(__('You do not have permission.', 'kboard-comments'));
 				}
 			}
@@ -119,7 +119,7 @@ class KBCommentController {
 			if(!$board->id){
 				die("<script>alert('".__('You do not have permission.', 'kboard-comments')."');history.go(-1);</script>");
 			}
-			else if(!$document->uid){
+			else if(!$document->uid || (method_exists($document, 'isDirectReader') ? !$document->isDirectReader() : (!$document->isReader() && !$document->isConfirm()))){
 				die("<script>alert('".__('You do not have permission.', 'kboard-comments')."');history.go(-1);</script>");
 			}
 			else if(!$comment_builder->isWriter()){
@@ -371,7 +371,7 @@ class KBCommentController {
 		$comment->initWithUID($uid);
 		$board = $comment->getBoard();
 		
-		if(!$comment->isEditor() && !$comment->checkPassword($password, false)){
+		if(!$comment->canReadDocument() || (!$comment->isEditor() && !$password)){
 			die("<script>alert('".__('You do not have permission.', 'kboard-comments')."');history.go(-1);</script>");
 		}
 		
@@ -380,7 +380,7 @@ class KBCommentController {
 		}
 		
 		if($password){
-			if(!wp_verify_nonce($_REQUEST['kboard-comments-delete-nonce'], "kboard-comments-delete-{$comment->getPassword()}")){
+			if(!wp_verify_nonce($_REQUEST['kboard-comments-delete-nonce'], "kboard-comments-delete-{$comment->getPassword()}") || !$comment->consumeActionToken('delete', $password)){
 				die("<script>alert('".__('You do not have permission.', 'kboard-comments')."');history.go(-1);</script>");
 			}
 		}
@@ -390,11 +390,17 @@ class KBCommentController {
 			}
 		}
 		
+		// 이전 스킨의 삭제 링크는 확인 화면을 거쳐 POST로 처리한다.
+		if($_SERVER['REQUEST_METHOD'] !== 'POST'){
+			echo '<form method="post"><input type="hidden" name="_wp_http_referer" value="'.esc_attr(wp_get_referer()).'"><button type="submit">'.esc_html__('Delete', 'kboard-comments').'</button></form>';
+			exit;
+		}
+
 		do_action('kboard_comments_pre_delete', $comment->uid, $comment->content_uid, $board);
 		
 		$comment->delete();
 		
-		if($comment->getPassword() && kboard_password_verify($password, $comment->getPassword())){
+		if($password){
 			// 팝업창으로 비밀번호 확인 후 opener 윈도우를 새로고침 한다.
 			echo '<script>';
 			echo 'opener.window.location.reload();';
@@ -444,7 +450,7 @@ class KBCommentController {
 		$comment->initWithUID($uid);
 		$board = $comment->getBoard();
 		
-		if(!$comment->isEditor() && !$comment->checkPassword($password, false)){
+		if(!$comment->canReadDocument() || (!$comment->isEditor() && !$password)){
 			die("<script>alert('".__('You do not have permission.', 'kboard-comments')."');history.go(-1);</script>");
 		}
 		
@@ -453,7 +459,7 @@ class KBCommentController {
 		}
 		
 		if($password){
-			if(!wp_verify_nonce($_REQUEST['kboard-comments-update-nonce'], "kboard-comments-update-{$comment->getPassword()}")){
+			if(!wp_verify_nonce($_REQUEST['kboard-comments-update-nonce'], "kboard-comments-update-{$comment->getPassword()}") || !$comment->consumeActionToken('update', $password)){
 				die("<script>alert('".__('You do not have permission.', 'kboard-comments')."');history.go(-1);</script>");
 			}
 		}
@@ -533,7 +539,7 @@ class KBCommentController {
 		if(isset($_POST['comment_uid']) && intval($_POST['comment_uid'])){
 			$comment = new KBComment();
 			$comment->initWithUID($_POST['comment_uid']);
-			if($comment->uid){
+			if($comment->uid && $comment->canReadDocument() && $comment->isReader()){
 				$board = $comment->getBoard();
 				if($board->isVote()){
 					$args['target_uid'] = $comment->uid;
@@ -571,7 +577,7 @@ class KBCommentController {
 		if(isset($_POST['comment_uid']) && intval($_POST['comment_uid'])){
 			$comment = new KBComment();
 			$comment->initWithUID($_POST['comment_uid']);
-			if($comment->uid){
+			if($comment->uid && $comment->canReadDocument() && $comment->isReader()){
 				$board = $comment->getBoard();
 				if($board->isVote()){
 					$args['target_uid'] = $comment->uid;

@@ -27,7 +27,7 @@ class KBCommentTemplate {
 		$comment = new KBComment();
 		$comment->initWithUID($uid);
 		
-		if(!$comment->uid){
+		if(!$comment->uid || !$comment->canReadDocument()){
 			die("<script>alert('".__('Comment does not exist.', 'kboard-comments')."');window.close();</script>");
 		}
 		if(!$comment->getPassword()){
@@ -38,6 +38,9 @@ class KBCommentTemplate {
 		$commentURL->setCommentUID($comment->uid);
 		
 		$password = isset($_POST['password'])?$_POST['password']:'';
+		if($password && (empty($_POST['kboard_comments_confirm_nonce']) || !wp_verify_nonce($_POST['kboard_comments_confirm_nonce'], 'kboard-comment-confirm-'.$uid))){
+			wp_die(__('You do not have permission.', 'kboard-comments'));
+		}
 		
 		if($password){
 			if($comment->getPassword() && $comment->checkPassword($password)){
@@ -54,7 +57,7 @@ class KBCommentTemplate {
 				</head>
 				<body onload="document.kboard_comments_delete.submit()">
 					<form method="post" action="<?php echo esc_attr($delete_url)?>" name="kboard_comments_delete">
-						<input type="hidden" name="password" value="<?php echo esc_attr($comment->getPassword())?>">
+						<input type="hidden" name="password" value="<?php echo esc_attr($comment->issueActionToken('delete'))?>">
 					</form>
 				</body>
 				</html>
@@ -81,7 +84,7 @@ class KBCommentTemplate {
 		$comment = new KBComment();
 		$comment->initWithUID($uid);
 		
-		if(!$comment->uid){
+		if(!$comment->uid || !$comment->canReadDocument()){
 			die("<script>alert('".__('Comment does not exist.', 'kboard-comments')."');window.close();</script>");
 		}
 		if(!$comment->getPassword() && !is_user_logged_in()){
@@ -89,6 +92,9 @@ class KBCommentTemplate {
 		}
 		
 		$password = isset($_POST['password'])?$_POST['password']:'';
+		if($password && (empty($_POST['kboard_comments_confirm_nonce']) || !wp_verify_nonce($_POST['kboard_comments_confirm_nonce'], 'kboard-comment-confirm-'.$uid))){
+			wp_die(__('You do not have permission.', 'kboard-comments'));
+		}
 		
 		$is_editor = $comment->isEditor();
 		if($is_editor || ($comment->getPassword() && $comment->checkPassword($password))){
@@ -101,7 +107,7 @@ class KBCommentTemplate {
 				$submit_action_url = add_query_arg('kboard-comments-update-nonce', wp_create_nonce("kboard-comments-update-{$comment->getPassword()}"), $submit_action_url);
 			}
 			
-			$edit_password = $is_editor ? '' : $comment->getPassword();
+			$edit_password = $is_editor ? '' : $comment->issueActionToken('update');
 			include_once KBOARD_COMMENTS_DIR_PATH . '/template/edit.php';
 		}
 		else{
