@@ -500,11 +500,8 @@ class KBContentList {
 			$search = 'title';
 		}
 		
-		$reuse_board = false;
 		if($this->board_id && !is_array($this->board_id)){
 			$board = new KBoard($this->board_id);
-			// 권한 필터가 게시판 객체를 변경할 수 있으므로 필터 없는 공개 게시판만 재사용한다.
-			$reuse_board = $board->permission_read === 'all' && !has_filter('kboard_is_reader') && !has_filter('all');
 			if(!$board->isReader(0, '')){
 				$this->total = 0;
 				$this->resource = array();
@@ -530,9 +527,7 @@ class KBContentList {
 			$this->sort = "`{$wpdb->prefix}kboard_board_content`.`date`";
 			$this->order = 'DESC';
 		}
-		if(!$reuse_board){
-			$board = new KBoard($this->board_id);
-		}
+		$board = new KBoard($this->board_id);
 		$range_type = $board->meta->list_sorting_range_select;
 		
 		if ($range_type === '7' || $range_type === '30' || $range_type === '365') {
