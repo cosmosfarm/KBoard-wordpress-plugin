@@ -138,7 +138,7 @@ function kboard_comments_builder($atts, $content=null, $tag=''){
 	
 	// 글에 직접 삽입된 숏코드는 해당 원문의 게시판과 권한을 사용한다.
 	if($tag === 'kboard_comments'){
-		if(!is_scalar($atts['content_uid']) || !preg_match('/^[1-9][0-9]*$/D', (string)$atts['content_uid'])) return '';
+		if(!is_scalar($atts['content_uid']) || !preg_match('/^0*[1-9][0-9]*$/D', trim((string)$atts['content_uid']))) return '';
 		$document = KBComment::getDocumentForReading($atts['content_uid'], has_filter('kboard_visible_comments'));
 		if(!$document || !$document->uid || !$document->visibleComments()) return '';
 		if(method_exists($document, 'isDirectReader') ? !$document->isDirectReader() : (!$document->isReader() && !$document->isConfirm())) return '';
