@@ -125,7 +125,10 @@ class KBContentList {
 		if($keyword){
 			$keyword = esc_sql($keyword);
 			if($search){
-				$search = esc_sql($search);
+				// 사용자 정의 컬럼은 허용하되 단일 식별자만 사용한다.
+				if(!is_string($search) || !preg_match('/^[a-zA-Z0-9_]+$/D', $search) || strtolower($search) === 'password'){
+					$search = 'title';
+				}
 				$where[] = "(`{$search}` LIKE '%{$keyword}%')";
 			}
 			else{
@@ -493,8 +496,11 @@ class KBContentList {
 	public function getList($keyword='', $search='title', $with_notice=false){
 		global $wpdb;
 		$search = is_scalar($search) ? (string)$search : 'title';
-		if(strtolower($search) === 'password'){
-			$search = 'title';
+		if($keyword && $search !== '' && strpos($search, KBContent::$SKIN_OPTION_PREFIX) === false && strpos($search, 'wp_') === false){
+			// 파일 경로나 비밀번호는 공개 검색 대상이 아니다. 기존 확장 컬럼은 단일 식별자로 제한한다.
+			if(!preg_match('/^[a-zA-Z0-9_]+$/D', $search) || in_array(strtolower($search), array('password', 'thumbnail_file', 'thumbnail_name'), true)){
+				$search = 'title';
+			}
 		}
 		
 		$reuse_board = false;
