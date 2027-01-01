@@ -259,6 +259,9 @@ class KBoardBuilder
 			$url->setBoard($this->board);
 			$url->setPath(wp_get_referer());
 			$can_read = $content->isReader() || $content->isConfirm();
+			if ($this->is_ajax && ($content->isTrash() || ($content->status == 'pending_approval' && !$content->isEditor()))) {
+				$can_read = false;
+			}
 
 			$_data = array();
 			$_data['uid'] = $content->uid;
@@ -282,7 +285,17 @@ class KBoardBuilder
 			$_data['secret'] = $content->secret;
 			$_data['search'] = $content->search;
 			$_data['attach'] = $can_read ? $this->getSafeListAttachments($content->attach) : (object) array();
-			$_data['option'] = $can_read ? $content->option->toArray() : array();
+			$_data['option'] = array();
+			if ($can_read && $this->is_ajax) {
+				// 공개 응답은 본문 표시 권한을 따르고 작성자 IP는 제외한다.
+				foreach ($content->getDocumentOptions() as $key => $option) {
+					if (sanitize_key($key) !== 'ip') {
+						$_data['option'][$key] = $option['value'];
+					}
+				}
+			} else if ($can_read) {
+				$_data['option'] = $content->option->toArray();
+			}
 
 			if ($this->view_iframe) {
 				$url->set('kboard_id', $content->board_id);
